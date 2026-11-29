@@ -16,11 +16,11 @@ class SysVars:
     """Access system variables in your code as native Python data types.
 
 
-    TODO: self.set_path
-    TODO: `.env` support
-    TODO: `.env` data will be loaded at init
-    TODO: key=value caching
-    TODO: self.reload
+    # TODO: self.set_path
+    # TODO: `.env` support
+    # TODO: `.env` data will be loaded at init
+    # TODO: key=value caching
+    # TODO: self.reload
     """
 
     def __init__(self, p: Path | None = None, /) -> None:
@@ -82,7 +82,7 @@ class SysVars:
     def get(self, key: str, /, *, default: Any = "", __var_type: str = "str") -> Any:
         """Get a system variable value as a `str` value.
 
-        TODO: revise docstring!
+        # TODO: revise docstring!
 
         Check the value of `SYS_VARS_PATH` and `os.environ` for the key, preferring values
         from `SYS_VARS_PATH`. If the key is not found and a default value is specified,
@@ -144,7 +144,12 @@ class SysVars:
 
         See signature of `get()` for full parameter details.
         """
-        raise NotImplementedError
+        sys_val = self.get(key, default=default, __var_type="date")
+
+        # We have an actual date obj (most likely a default val). There's nothing more to do
+        if type(sys_val) == date:
+            return sys_val
+        return date.fromisoformat(sys_val)
 
     def get_datetime(self, key: str, /, *, default: Any = None) -> datetime:
         """Get a system variable as a `datetime.datetime` object.
@@ -168,7 +173,7 @@ class SysVars:
 
         See signature of `get()` for full parameter details.
         """
-        raise NotImplementedError
+        return Decimal(self.get(key, default=default, __var_type="decimal"))
 
     def get_float(self, key: str, /, *, default: Any = None) -> float:
         """Get a system variable as a `float` value.
