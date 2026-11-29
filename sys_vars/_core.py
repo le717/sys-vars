@@ -11,34 +11,6 @@ from .exceptions import SysVarNotFoundError
 
 __all__ = ["SysVars"]
 
-# Get the defined sys vars path from the environment
-try:
-    __SYS_VARS_PATH = Path(environ["SYS_VARS_PATH"]).resolve()
-except KeyError:
-    msg = "`SYS_VARS_PATH` could not be found in the current environment."
-    raise KeyError(msg) from None
-
-# Load the contents of a .env file. It's OK if it doesn't exist
-__DOT_ENV_CONTENT = dot_env(__SYS_VARS_PATH / ".env")
-
-
-def __from_directory(key: str, /) -> str | None:
-    """Try to find the variable in a directory."""
-    try:
-        return (__SYS_VARS_PATH / key).read_text().strip() or None
-    except FileNotFoundError:
-        return None
-
-
-def __from_env(key: str, /) -> str | None:
-    """Try to get the variable from the environment."""
-    return environ.get(key)
-
-
-def __from_env_file(key: str, /) -> str | None:
-    """Try to get the variable from a `.env` file."""
-    return __DOT_ENV_CONTENT.get(key)
-
 
 class SysVars:
     """Access system variables in your code as native Python data types.
@@ -81,7 +53,7 @@ class SysVars:
 
     def reload(self) -> None:
         """TODO: write me!"""
-        # TODO: consider reloading all currently known variables instead of full dump
+        # TODO: Consider reloading all currently known variables instead of full dump
         self.__known_vars.clear()
         self._load_dot_env()
         return None
@@ -107,7 +79,7 @@ class SysVars:
             msg = "The environment variable 'SYS_VARS_PATH' could not be found."
             raise KeyError(msg) from None
 
-    def get(self, key: str, /, *, default: Any = "", __var_type: str = "str") -> str:
+    def get(self, key: str, /, *, default: Any = "", __var_type: str = "str") -> Any:
         """Get a system variable value as a `str` value.
 
         TODO: revise docstring!
@@ -145,36 +117,58 @@ class SysVars:
 
         See signature of `get()` for full parameter details.
         """
+        # Start by getting the system value
+        sys_val = self.get(key, default=default, __var_type="bool")
+
+        # We have an actual boolean data type (most likely a specified default value).
+        # There's nothing we need to do for it
+        if isinstance(sys_val, bool):
+            return sys_val
+
+        # We got a "word" string back, check if is an boolean word
+        if sys_val.isalpha():
+            bool_strings = {"1", "y", "yes", "t", "true"}
+            return sys_val.lower() in bool_strings
+
+        # The sys val is some other data value. Cast it to a Boolean and check the truthy-ness
+        # of the resulting value
+        return bool(sys_val)
 
     def get_date(self, key: str, /, *, default: Any = None) -> date:
         """Get a system variable as a `datetime.date` object.
 
-        The date string is parsed using `datetime.dat.fromisoformat()`,
-        and as such, expects ISO 8601 strings written using
-        `date.isoformat()`.
+        The date string is parsed using `datetime.date.fromisoformat()`,
+        and as such, expects ISO 8601 strings written using `date.isoformat()`.
 
         Raises `ValueError` if the data cannot be cast.
 
         See signature of `get()` for full parameter details.
         """
+        raise NotImplementedError
 
     def get_datetime(self, key: str, /, *, default: Any = None) -> datetime:
         """Get a system variable as a `datetime.datetime` object.
 
         The datetime string is parsed using `datetime.datetime.fromisoformat()`,
-        and as such, expects ISO 8601 strings written using
-        `date.isoformat()` or `datetime.isoformat()`.
+        and as such, expects ISO 8601 strings written using `datetime.isoformat()`.
 
         Raises `ValueError` if the data cannot be cast.
 
         See signature of `get()` for full parameter details.
         """
+        sys_val = self.get(key, default=default, __var_type="datetime")
+
+        # We have an actual datetime obj (most likely a default val). There's nothing more to do
+        if type(sys_val) == datetime:
+            return sys_val
+        return datetime.fromisoformat(sys_val)
 
     def get_decimal(self, key: str, /, *, default: Any = None) -> Decimal:
         """Get a system variable as a `Decimal` instance.
 
         See signature of `get()` for full parameter details.
         """
+        raise NotImplementedError
 
     def get_float(self, key: str, /, *, default: Any = None) -> float:
         """Get a system variable as a `float` value.
@@ -183,6 +177,7 @@ class SysVars:
 
         See signature of `get()` for full parameter details.
         """
+        return float(self.get(key, default=default, __var_type="float"))
 
     def get_int(self, key: str, /, *, default: Any = None) -> int:
         """Get a system variable as an `int` value.
@@ -191,6 +186,7 @@ class SysVars:
 
         See signature of `get()` for full parameter details.
         """
+        return int(self.get(key, default=default, __var_type="int"))
 
     def get_json(self, key: str, /, *, default: Any = None) -> dict[str, Any] | list[Any]:
         """Get a JSON string system variable as a `dict` or `list`.
@@ -205,137 +201,16 @@ class SysVars:
 
         See signature of `get()` for full parameter details.
         """
+        sys_val = self.get(key, default=default, __var_type="json")
+
+        # We have a dictionary or list (most likely a default val). There's nothing more to do
+        if isinstance(sys_val, dict | list):
+            return sys_val
+        return json.loads(sys_val)
 
     def get_path(self, key: str, /, *, default: Any = None) -> Path:
         """Get a file path string system variable as a `pathlib.Path` instance.
 
         See signature of `get()` for full parameter details.
         """
-
-
-def get(key: str, /, *, default: Any | None = None, __var_type: str = "str") -> str:
-    """Get a system variable value as a str type.
-
-    Check the value of `SYS_VARS_PATH` and `os.environ` for the key, preferring values
-    from `SYS_VARS_PATH`. If the key is not found and a default value is specified,
-    the default value will be returned. Otherwise, `SysVarNotFoundError` will be raised.
-
-    @param key - The system variable key.
-    @param default - A default value is the key is not found.
-    @return - The system variable value.
-    """
-    # First check a directory, falling back to the environment
-    var_value = __from_directory(key)
-    if var_value is None:
-        var_value = __from_env(key)
-    if var_value is None:
-        var_value = __from_env_file(key)
-
-    # We have a value, send it back
-    if var_value is not None:
-        return var_value.strip()
-
-    # We couldn't find the variable anywhere, try to send back a default value
-    if default is not None:
-        return default
-
-    # No default value was given, so raise an exception
-    msg = f"Could not get value for system variable {key!r}"
-    raise SysVarNotFoundError(msg, var_key=key, var_type=__var_type)
-
-
-def get_bool(key: str, /, *, default: Any | None = None) -> bool:
-    """Get a system variable as a `bool` object.
-
-    See signature of `get()` for full parameter details.
-    """
-    # Start by getting the system value
-    sys_val = get(key, default=default, __var_type="bool")
-
-    # We have an actual boolean data type
-    # (most likely a specified default value).
-    # There's nothing we need to do for it
-    if isinstance(sys_val, bool):
-        return sys_val
-
-    # We got a "word" string back, check if is an boolean word
-    if sys_val.isalpha():
-        bool_strings = ("y", "yes", "t", "true")
-        return sys_val.lower() in bool_strings
-
-    # The sys val is mostly likely number, cast it
-    # and check the truthy-ness of the resulting number
-    sys_val = float(sys_val)
-    return bool(sys_val)
-
-
-def get_datetime(key: str, /, *, default: Any | None = None) -> datetime:
-    """Get a system variable as a `datetime.datetime` object.
-
-    The datestring is parsed using `datetime.datetime.fromisoformat()`,
-    and as such, expects ISO 8601 strings written using
-    `date.isoformat()` or `datetime.isoformat()`.
-
-    Raises `ValueError` if the data cannot be cast.
-
-    See signature of `get()` for full parameter details.
-    """
-    sys_val = get(key, default=default, __var_type="datetime")
-
-    # We have an actual datetime obj (most likely a default val)
-    # There's nothing more to do
-    if isinstance(sys_val, datetime):
-        return sys_val
-    return datetime.fromisoformat(sys_val)
-
-
-def get_float(key: str, /, *, default: Any | None = None) -> float:
-    """Get a system variable as a `float` value.
-
-    Raises `ValueError` if the data cannot be cast.
-
-    See signature of `get()` for full parameter details.
-    """
-    return float(get(key, default=default, __var_type="float"))
-
-
-def get_int(key: str, /, *, default: Any | None = None) -> int:
-    """Get a system variable as an `int` value.
-
-    Raises `ValueError` if the data cannot be cast.
-
-    See signature of `get()` for full parameter details.
-    """
-    return int(get(key, default=default, __var_type="int"))
-
-
-def get_json(key: str, /, *, default: Any | None = None) -> dict[str, Any] | list[Any]:
-    """Get a JSON string system variable as a `dict` object.
-
-    Unlike the other methods whose names suggest the return data type
-    of the system variable, this method refers to the type of data
-    that is being retrieved. Because a raw JSON string is probably
-    not too useful, the JSON string is automatically decoded into
-    a Python dictionary or list for immediate consumption by the caller.
-    This operates in a similar vein Flask's Request/Response `get_json()` method.
-
-    Raises `json.JSONDecodeError` if the JSON data cannot be decoded.
-
-    See signature of `get()` for full parameter details.
-    """
-    sys_val = get(key, default=default, __var_type="json")
-
-    # We have a dictionary or list (most likely a default val)
-    # There's nothing more to do
-    if isinstance(sys_val, (dict, list)):
-        return sys_val
-
-    return json.loads(sys_val)
-
-
-def get_path(key: str, /, *, default: Any | None = None) -> Path:
-    """Get a file path string system variable as a `pathlib.Path` instance.
-
-    See signature of `get()` for full parameter details.
-    """
-    return Path(get(key, default=default, __var_type="path"))
+        return Path(self.get(key, default=default, __var_type="path"))
