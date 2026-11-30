@@ -3,6 +3,7 @@ from datetime import datetime
 from os import environ
 from pathlib import Path
 
+import sys_vars
 
 class Tests(unittest.TestCase):
     @classmethod
@@ -13,11 +14,7 @@ class Tests(unittest.TestCase):
         # Put a value in the environment
         environ["DEPLOY_ENV"] = "development"
 
-        # Because the library sets the sys vars path at compile time,
-        # we need to import it here and make it a global variable
-        global sys_vars
-        import sys_vars
-        import sys_vars.exceptions
+        cls.sys_vars = sys_vars.SysVars()
 
     def test_not_found_sys_var_w_default(self) -> None:
         val = sys_vars.get("NON_EXISTENT_SYSTEM_VARIABLE", default="this-is-the-default")

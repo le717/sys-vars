@@ -14,6 +14,7 @@ class TestCompat(unittest.TestCase):
         import sys_vars
 
     def test_raised_deprecation_warning(self) -> None:
+        """Will raise a `DeprecationWarning`."""
         with self.assertWarns(DeprecationWarning):
             val = sys_vars.get("NON_EXISTENT_SYSTEM_VARIABLE", default="this-is-the-default")
             self.assertEqual(val, "this-is-the-default")
