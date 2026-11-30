@@ -1,4 +1,5 @@
 import json
+from collections.abc import Iterable
 from datetime import date, datetime
 from decimal import Decimal
 from os import environ
@@ -20,7 +21,6 @@ class SysVars:
     # TODO: `.env` support
     # TODO: `.env` data will be loaded at init
     # TODO: key=value caching
-    # TODO: self.reload
     """
 
     def __init__(self, p: Path | None = None, /) -> None:
@@ -28,6 +28,7 @@ class SysVars:
         self.__sys_vars_path: Path | None = p
         self.__known_vars: dict[str, Any] = {}
         self.set_path(p)
+        self._load_dot_env()
 
     def _from_directory(self, key: str, /) -> str | None:
         """Try to find the given variable in the sys vars path."""
@@ -51,10 +52,20 @@ class SysVars:
         vals = {} if self.__sys_vars_path is None else dot_env(self.__sys_vars_path / ".env")
         self.__known_vars.update(vals)
 
-    def reload(self) -> None:
-        """TODO: write me!"""
-        # TODO: Consider reloading all currently known variables instead of full dump
-        self.__known_vars.clear()
+    def clear(self, keys: Iterable[str] | None = None, /) -> None:
+        """Clear the specified known system variables from the cache.
+
+        If specific `keys` are not specified, all known keys and values are cleared.
+
+        This can be helpful when source data has changed and the updated value needs to be
+        usable now, during runtime.
+        """
+        if not keys:
+            self.__known_vars.clear()
+        else:
+            self.__known_vars = {k: v for k, v in self.__known_vars.items() if k not in keys}
+
+        # To be consistent with init, automatically reload any dot env data
         self._load_dot_env()
         return None
 
