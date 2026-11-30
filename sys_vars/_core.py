@@ -105,7 +105,7 @@ class SysVars:
             self.__sys_vars_path = path
             self._load_dot_env()
 
-    def get(self, key: str, /, *, default: Any = "", __var_type: str = "str") -> Any:
+    def get(self, key: str, /, *, default: Any = "", _var_type: str = "str") -> Any:
         """Get a system variable value as a `str` value.
 
         The key resolution order is as follows:
@@ -141,7 +141,7 @@ class SysVars:
 
         # No default value was given, so raise an exception
         msg = f"Could not get value for system variable {key!r}"
-        raise SysVarNotFoundError(msg, var_key=key, var_type=__var_type) from None
+        raise SysVarNotFoundError(msg, var_key=key, var_type=_var_type) from None
 
     def get_bool(self, key: str, /, *, default: Any = None) -> bool:
         """Get a system variable as a `bool` object.
@@ -149,7 +149,7 @@ class SysVars:
         See `self.get()` docstring for full details.
         """
         # Start by getting the system value
-        sys_val = self.get(key, default=default, __var_type="bool")
+        sys_val = self.get(key, default=default, _var_type="bool")
 
         # We have an actual boolean data type (most likely a specified default value).
         # There's nothing we need to do for it
@@ -175,7 +175,7 @@ class SysVars:
 
         See `self.get()` docstring for full details.
         """
-        sys_val = self.get(key, default=default, __var_type="date")
+        sys_val = self.get(key, default=default, _var_type="date")
 
         # We have an actual date obj (most likely a default val). There's nothing more to do
         if type(sys_val) == date:
@@ -192,7 +192,7 @@ class SysVars:
 
         See `self.get()` docstring for full details.
         """
-        sys_val = self.get(key, default=default, __var_type="datetime")
+        sys_val = self.get(key, default=default, _var_type="datetime")
 
         # We have an actual datetime obj (most likely a default val). There's nothing more to do
         if type(sys_val) == datetime:
@@ -204,7 +204,7 @@ class SysVars:
 
         See `self.get()` docstring for full details.
         """
-        return Decimal(self.get(key, default=default, __var_type="decimal"))
+        return Decimal(self.get(key, default=default, _var_type="decimal"))
 
     def get_float(self, key: str, /, *, default: Any = None) -> float:
         """Get a system variable as a `float` value.
@@ -213,7 +213,7 @@ class SysVars:
 
         See `self.get()` docstring for full details.
         """
-        return float(self.get(key, default=default, __var_type="float"))
+        return float(self.get(key, default=default, _var_type="float"))
 
     def get_int(self, key: str, /, *, default: Any = None) -> int:
         """Get a system variable as an `int` value.
@@ -222,7 +222,7 @@ class SysVars:
 
         See `self.get()` docstring for full details.
         """
-        return int(self.get(key, default=default, __var_type="int"))
+        return int(self.get(key, default=default, _var_type="int"))
 
     def get_json(self, key: str, /, *, default: Any = None) -> dict[str, Any] | list[Any]:
         """Get a JSON string system variable as a `dict` or `list`.
@@ -237,7 +237,7 @@ class SysVars:
 
         See `self.get()` docstring for full details.
         """
-        sys_val = self.get(key, default=default, __var_type="json")
+        sys_val = self.get(key, default=default, _var_type="json")
 
         # We have a dictionary or list (most likely a default val). There's nothing more to do
         if isinstance(sys_val, dict | list):
@@ -249,4 +249,4 @@ class SysVars:
 
         See `self.get()` docstring for full details.
         """
-        return Path(self.get(key, default=default, __var_type="path"))
+        return Path(self.get(key, default=default, _var_type="path"))
