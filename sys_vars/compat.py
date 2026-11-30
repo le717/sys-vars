@@ -1,7 +1,7 @@
 from datetime import datetime
 from pathlib import Path
 from typing import Any
-from warnings import warn
+from warnings import deprecated
 
 from ._core import SysVars
 
@@ -13,8 +13,9 @@ __all__ = ["get", "get_bool", "get_datetime", "get_float", "get_int", "get_json"
 __sys_vars = SysVars()
 
 
+@deprecated("`sys_vars.get()` is deprecated. Switch to the class-based API.")
 def get(key: str, /, *, default: Any = None) -> str:
-    """Get a system variable value as a str type.
+    """Get a system variable value as a `str` type.
 
     TODO: duplicated docstring from class!
 
@@ -26,24 +27,19 @@ def get(key: str, /, *, default: Any = None) -> str:
     @param default - A default value is the key is not found.
     @return - The system variable value.
     """
-    warn(
-        "`sys_vars.get()` is deprecated. Please switch to the class-based API.", DeprecationWarning
-    )
     return __sys_vars.get(key, default=default)
 
 
+@deprecated("`sys_vars.get_bool()` is deprecated. Switch to the class-based API.")
 def get_bool(key: str, /, *, default: Any = None) -> bool:
     """Get a system variable as a `bool` object.
 
     See signature of `get()` for full parameter details.
     """
-    warn(
-        "`sys_vars.get_bool()` is deprecated. Please switch to the class-based API.",
-        DeprecationWarning,
-    )
     return __sys_vars.get_bool(key, default=default)
 
 
+@deprecated("`sys_vars.get_datetime()` is deprecated. Switch to the class-based API.")
 def get_datetime(key: str, /, *, default: Any = None) -> datetime:
     """Get a system variable as a `datetime.datetime` object.
 
@@ -55,13 +51,10 @@ def get_datetime(key: str, /, *, default: Any = None) -> datetime:
 
     See signature of `get()` for full parameter details.
     """
-    warn(
-        "`sys_vars.get_datetime()` is deprecated. Please switch to the class-based API.",
-        DeprecationWarning,
-    )
     return __sys_vars.get_datetime(key, default=default)
 
 
+@deprecated("`sys_vars.get_float()` is deprecated. Switch to the class-based API.")
 def get_float(key: str, /, *, default: Any = None) -> float:
     """Get a system variable as a `float` value.
 
@@ -69,13 +62,10 @@ def get_float(key: str, /, *, default: Any = None) -> float:
 
     See signature of `get()` for full parameter details.
     """
-    warn(
-        "`sys_vars.get_float()` is deprecated. Please switch to the class-based API.",
-        DeprecationWarning,
-    )
     return __sys_vars.get_float(key, default=default)
 
 
+@deprecated("`sys_vars.get_int()` is deprecated. Switch to the class-based API.")
 def get_int(key: str, /, *, default: Any = None) -> int:
     """Get a system variable as an `int` value.
 
@@ -83,13 +73,10 @@ def get_int(key: str, /, *, default: Any = None) -> int:
 
     See signature of `get()` for full parameter details.
     """
-    warn(
-        "`sys_vars.get_int()` is deprecated. Please switch to the class-based API.",
-        DeprecationWarning,
-    )
     return __sys_vars.get_int(key, default=default)
 
 
+@deprecated("`sys_vars.get_json()` is deprecated. Switch to the class-based API.")
 def get_json(key: str, /, *, default: Any = None) -> dict[str, Any] | list[Any]:
     """Get a JSON string system variable as a `dict` object.
 
@@ -104,20 +91,13 @@ def get_json(key: str, /, *, default: Any = None) -> dict[str, Any] | list[Any]:
 
     See signature of `get()` for full parameter details.
     """
-    warn(
-        "`sys_vars.get_json()` is deprecated. Please switch to the class-based API.",
-        DeprecationWarning,
-    )
     return __sys_vars.get_json(key, default=default)
 
 
+@deprecated("`sys_vars.get_path()` is deprecated. Switch to the class-based API.")
 def get_path(key: str, /, *, default: Any = None) -> Path:
     """Get a file path string system variable as a `pathlib.Path` instance.
 
     See signature of `get()` for full parameter details.
     """
-    warn(
-        "`sys_vars.get_path()` is deprecated. Please switch to the class-based API.",
-        DeprecationWarning,
-    )
     return __sys_vars.get_path(key, default=default)
