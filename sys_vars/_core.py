@@ -105,7 +105,7 @@ class SysVars:
             self.__sys_vars_path = path
             self._load_dot_env()
 
-    def get(self, key: str, /, *, default: Any = "", _var_type: str = "str") -> Any:
+    def get(self, key: str, /, *, default: Any = None, _var_type: str = "str") -> Any:
         """Get a system variable value as a `str` value.
 
         The key resolution order is as follows:
