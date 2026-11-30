@@ -1,5 +1,6 @@
 import json
 from collections.abc import Iterable
+from contextlib import suppress
 from datetime import date, datetime
 from decimal import Decimal
 from os import environ
@@ -16,19 +17,32 @@ __all__ = ["SysVars"]
 class SysVars:
     """Access system variables in your code as native Python data types.
 
+    A path (or location) to look for system variables must be provided if you wish to load data
+    from the file system, such as from Docker secrets. A path can be provided at initialization
+    or through the `set_path` instance method after the fact. A path will also be automatically
+    used if the `SYS_VARS_PATH` environment variable is present and set to a valid location on disk.
 
-    # TODO: self.set_path
-    # TODO: `.env` support
-    # TODO: `.env` data will be loaded at init
-    # TODO: key=value caching
+    If the `python-dotenv` module is available, data from a `.env` file will be loaded during
+    initialization at the determined or provided aforementioned path. Setting a valid path using the
+    `set_path` instance method will also trigger loading data from a `.env` file.
+
+    If no path is provided either at initialization or later, then only the system environment will
+    be searched for system variables.
+
+    All successfully fetched system variables are stored in a key-value cache for fast repeat
+    lookups. If that cache needs to be cleared, either selectively or wholesale, see the `clear()`
+    instance method's docstring.
     """
 
     def __init__(self, p: Path | None = None, /) -> None:
-        """TODO: write me!"""
+        """Construct a new `SysVars` instance.
+
+        If a `Path` object is not provided, `os.environ` will be checked for the `SYS_VARS_PATH`
+        key, and that value used for the path. If neither are provided, a `KeyError` will be raised.
+        """
         self.__sys_vars_path: Path | None = p
         self.__known_vars: dict[str, Any] = {}
         self.set_path(p)
-        self._load_dot_env()
 
     def _from_directory(self, key: str, /) -> str | None:
         """Try to find the given variable in the sys vars path."""
@@ -75,8 +89,8 @@ class SysVars:
         The path is also used to locate a `.env` file that could contain variables, if `.env`
         support is available.
 
-        If a specific path is not available, the `SYS_VARS_PATH` environment variable will be used.
-        If that is not set, a `KeyError` exception wil be raised.
+        If a specific path is not available, the `SYS_VARS_PATH` environment variable will be used,
+        if it has been set.
         """
         # If a path is provided, use it
         if p is not None:
@@ -89,15 +103,21 @@ class SysVars:
             if not path.exists():
                 raise FileNotFoundError
             self.__sys_vars_path = path
+            self._load_dot_env()
 
     def get(self, key: str, /, *, default: Any = "", __var_type: str = "str") -> Any:
         """Get a system variable value as a `str` value.
 
-        # TODO: revise docstring!
+        The key resolution order is as follows:
+        1. Known keys
+        2. Specific directory
+        3. System environment
 
-        Check the value of `SYS_VARS_PATH` and `os.environ` for the key, preferring values
-        from `SYS_VARS_PATH`. If the key is not found and a default value is specified,
-        the default value will be returned. Otherwise, `SysVarNotFoundError` will be raised.
+        If the key is not found and a default value is specified, the default value will be used.
+        Otherwise, `sys_vars.exceptions.SysVarNotFoundError` will be raised.
+
+        This is the core method used by all other methods. See the specific method's docstring
+        for any additional exceptions that could be raised.
 
         :param key - The system variable key.
         :param default - A default value is the key is not found.
@@ -121,12 +141,12 @@ class SysVars:
 
         # No default value was given, so raise an exception
         msg = f"Could not get value for system variable {key!r}"
-        raise SysVarNotFoundError(msg, var_key=key, var_type=__var_type)
+        raise SysVarNotFoundError(msg, var_key=key, var_type=__var_type) from None
 
     def get_bool(self, key: str, /, *, default: Any = None) -> bool:
         """Get a system variable as a `bool` object.
 
-        See signature of `get()` for full parameter details.
+        See `self.get()` docstring for full details.
         """
         # Start by getting the system value
         sys_val = self.get(key, default=default, __var_type="bool")
@@ -153,7 +173,7 @@ class SysVars:
 
         Raises `ValueError` if the data cannot be cast.
 
-        See signature of `get()` for full parameter details.
+        See `self.get()` docstring for full details.
         """
         sys_val = self.get(key, default=default, __var_type="date")
 
@@ -170,7 +190,7 @@ class SysVars:
 
         Raises `ValueError` if the data cannot be cast.
 
-        See signature of `get()` for full parameter details.
+        See `self.get()` docstring for full details.
         """
         sys_val = self.get(key, default=default, __var_type="datetime")
 
@@ -182,7 +202,7 @@ class SysVars:
     def get_decimal(self, key: str, /, *, default: Any = None) -> Decimal:
         """Get a system variable as a `Decimal` instance.
 
-        See signature of `get()` for full parameter details.
+        See `self.get()` docstring for full details.
         """
         return Decimal(self.get(key, default=default, __var_type="decimal"))
 
@@ -191,7 +211,7 @@ class SysVars:
 
         Raises `ValueError` if the data cannot be cast.
 
-        See signature of `get()` for full parameter details.
+        See `self.get()` docstring for full details.
         """
         return float(self.get(key, default=default, __var_type="float"))
 
@@ -200,7 +220,7 @@ class SysVars:
 
         Raises `ValueError` if the data cannot be cast.
 
-        See signature of `get()` for full parameter details.
+        See `self.get()` docstring for full details.
         """
         return int(self.get(key, default=default, __var_type="int"))
 
@@ -215,7 +235,7 @@ class SysVars:
 
         Raises `json.JSONDecodeError` if the JSON data cannot be decoded.
 
-        See signature of `get()` for full parameter details.
+        See `self.get()` docstring for full details.
         """
         sys_val = self.get(key, default=default, __var_type="json")
 
@@ -227,6 +247,6 @@ class SysVars:
     def get_path(self, key: str, /, *, default: Any = None) -> Path:
         """Get a file path string system variable as a `pathlib.Path` instance.
 
-        See signature of `get()` for full parameter details.
+        See `self.get()` docstring for full details.
         """
         return Path(self.get(key, default=default, __var_type="path"))
