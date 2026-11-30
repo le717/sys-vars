@@ -15,17 +15,22 @@ __sys_vars = SysVars()
 
 @deprecated("`sys_vars.get()` is deprecated. Switch to the class-based API.")
 def get(key: str, /, *, default: Any = None) -> str:
-    """Get a system variable value as a `str` type.
+    """Get a system variable value as a `str` value.
 
-    TODO: duplicated docstring from class!
+    The key resolution order is as follows:
+    1. Known keys
+    2. Specific directory
+    3. System environment
 
-    Check the value of `SYS_VARS_PATH` and `os.environ` for the key, preferring values
-    from `SYS_VARS_PATH`. If the key is not found and a default value is specified,
-    the default value will be returned. Otherwise, `SysVarNotFoundError` will be raised.
+    If the key is not found and a default value is specified, the default value will be used.
+    Otherwise, `sys_vars.exceptions.SysVarNotFoundError` will be raised.
 
-    @param key - The system variable key.
-    @param default - A default value is the key is not found.
-    @return - The system variable value.
+    This is the core method used by all other methods. See the specific method's docstring
+    for any additional exceptions that could be raised.
+
+    :param key - The system variable key.
+    :param default - A default value is the key is not found.
+    :return - The system variable value.
     """
     return __sys_vars.get(key, default=default)
 
@@ -34,7 +39,7 @@ def get(key: str, /, *, default: Any = None) -> str:
 def get_bool(key: str, /, *, default: Any = None) -> bool:
     """Get a system variable as a `bool` object.
 
-    See signature of `get()` for full parameter details.
+    See `get()` docstring for full details.
     """
     return __sys_vars.get_bool(key, default=default)
 
@@ -49,7 +54,7 @@ def get_datetime(key: str, /, *, default: Any = None) -> datetime:
 
     Raises `ValueError` if the data cannot be cast.
 
-    See signature of `get()` for full parameter details.
+    See `get()` docstring for full details.
     """
     return __sys_vars.get_datetime(key, default=default)
 
@@ -60,7 +65,7 @@ def get_float(key: str, /, *, default: Any = None) -> float:
 
     Raises `ValueError` if the data cannot be cast.
 
-    See signature of `get()` for full parameter details.
+    See `get()` docstring for full details.
     """
     return __sys_vars.get_float(key, default=default)
 
@@ -71,7 +76,7 @@ def get_int(key: str, /, *, default: Any = None) -> int:
 
     Raises `ValueError` if the data cannot be cast.
 
-    See signature of `get()` for full parameter details.
+    See `get()` docstring for full details.
     """
     return __sys_vars.get_int(key, default=default)
 
@@ -89,7 +94,7 @@ def get_json(key: str, /, *, default: Any = None) -> dict[str, Any] | list[Any]:
 
     Raises `json.JSONDecodeError` if the JSON data cannot be decoded.
 
-    See signature of `get()` for full parameter details.
+    See `get()` docstring for full details.
     """
     return __sys_vars.get_json(key, default=default)
 
@@ -98,6 +103,6 @@ def get_json(key: str, /, *, default: Any = None) -> dict[str, Any] | list[Any]:
 def get_path(key: str, /, *, default: Any = None) -> Path:
     """Get a file path string system variable as a `pathlib.Path` instance.
 
-    See signature of `get()` for full parameter details.
+    See `get()` docstring for full details.
     """
     return __sys_vars.get_path(key, default=default)
