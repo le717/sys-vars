@@ -83,12 +83,12 @@ class SysVars:
             self.__sys_vars_path = p.resolve()
             return None
 
-        # Get the defined path from the environment
-        try:
-            self.__sys_vars_path = Path(environ["SYS_VARS_PATH"]).resolve()
-        except KeyError:
-            msg = "The environment variable 'SYS_VARS_PATH' could not be found."
-            raise KeyError(msg) from None
+        # Get the defined path from the environment, if possible
+        with suppress(FileNotFoundError, KeyError):
+            path = Path(environ["SYS_VARS_PATH"]).resolve()
+            if not path.exists():
+                raise FileNotFoundError
+            self.__sys_vars_path = path
 
     def get(self, key: str, /, *, default: Any = "", __var_type: str = "str") -> Any:
         """Get a system variable value as a `str` value.
