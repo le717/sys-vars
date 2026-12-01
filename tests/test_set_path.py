@@ -1,6 +1,35 @@
+from pathlib import Path
 import unittest
 from os import environ
 import sys_vars
+
+
+class TestPathSetInit(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.sys_vars = sys_vars.SysVars(Path("./tests/secrets"))
+
+    def setUp(self) -> None:
+        self.sys_vars.clear()
+
+    def test_valid_path(self) -> None:
+        """Will provide the expected value because a path was set at initialization."""
+        self.assertEqual(self.sys_vars.get("WORDS_TO_LIVE_BY"), "Read the words!")
+
+
+class TestPathSetMethod(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.sys_vars = sys_vars.SysVars()
+        cls.sys_vars.set_path(Path("./tests/secrets"))
+
+    def setUp(self) -> None:
+        self.sys_vars.clear()
+
+    def test_valid_path(self) -> None:
+        """Will provide the expected value because a path was set via `set_path`."""
+        self.assertEqual(self.sys_vars.get("WORDS_TO_LIVE_BY"), "Read the words!")
+
 
 class TestValidEnvPath(unittest.TestCase):
     @classmethod
@@ -21,10 +50,9 @@ class TestValidEnvPath(unittest.TestCase):
         del environ["SYS_VARS_PATH"]
         del environ["DEPLOY_ENV"]
 
-    def test_valid_env_path(self) -> None:
+    def test_valid_path(self) -> None:
         """Will provide the expected value because `SYS_VARS_PATH` exists."""
         self.assertEqual(self.sys_vars.get("DEPLOY_ENV"), "development")
-
 
 
 class TestInvalidEnvPath(unittest.TestCase):
@@ -42,6 +70,6 @@ class TestInvalidEnvPath(unittest.TestCase):
     def tearDownClass(cls) -> None:
         del environ["SYS_VARS_PATH"]
 
-    def test_invalid_env_path(self) -> None:
+    def test_invalid_path(self) -> None:
         """Will provide the default value because `SYS_VARS_PATH` does not exist."""
         self.assertEqual(self.sys_vars.get("DEPLOY_ENV", default=""), "")

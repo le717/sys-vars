@@ -5,6 +5,7 @@ from pathlib import Path
 
 import sys_vars
 
+
 class Tests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
